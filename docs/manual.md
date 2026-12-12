@@ -66,10 +66,15 @@ Game Over screen shows your final score.
 
 Before a game starts, press **O** on the start screen to open the options
 panel. Use **Up/Down** to select an option and **Left/Right** to change its
-value. The panel lets you adjust the snake's speed, the number of apples
-present at once, and whether the snake wraps around the arena edges. The
-defaults are a speed of 7, one apple, and edge wrapping off. Press **Enter**
-to start the game.
+value. The defaults are a speed of 7, one regular apple, edge wrapping off,
+and poisoned apples off. Press **Enter** to save your choices, then select
+**Start** on the title screen.
+
+Turn on **Poisoned apples** to add one purple apple marked with a white
+**X**. Eating it ends the game immediately without awarding a point or
+a coin. It expires after ten seconds like a regular apple. Regular apples
+take priority when space runs out.
+
 Leaderboard
 -----------
 
