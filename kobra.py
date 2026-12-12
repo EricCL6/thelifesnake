@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 #
 #   Copyright (c) 2023, Monaco F. J. <monaco@usp.br>
@@ -41,28 +42,28 @@ MESSAGE_COLOR = "#808080"
 
 WINDOW_TITLE = "KobraPy"
 
-#game speed settings
-INITIAL_GAME_SPEED = 6
+# Game speed settings.
+MINIMAL_GAME_SPEED = 6
 STEP_GAME_SPEED = 0.1
-LIMIT_GAME_SPEED = 15
+MAXIMAL_GAME_SPEED = 15
 
 # Set up Pygame.
 
-#command line arguments.
+# Command-line arguments.
 parser = argparse.ArgumentParser()
 
-#set the initial speed of the snake
+# Set the initial speed of the snake.
 parser.add_argument(
     "--speed",
     type=float,
-    default=INITIAL_GAME_SPEED,
+    default=MINIMAL_GAME_SPEED,
 )
 
 args = parser.parse_args()
 
 initial_game_speed = min(
-    max(args.speed, INITIAL_GAME_SPEED),
-    LIMIT_GAME_SPEED
+    max(args.speed, MINIMAL_GAME_SPEED),
+    MAXIMAL_GAME_SPEED
 )
 
 current_game_speed = initial_game_speed
@@ -134,8 +135,12 @@ class Snake:
     """Track the snake's segments, movement, and collisions."""
 
     def __init__(self):
-        self.x = random.randrange(2 * GRID_SIZE, WIDTH - 2 * GRID_SIZE, GRID_SIZE)
-        self.y = random.randrange(2 * GRID_SIZE, HEIGHT - 2 * GRID_SIZE, GRID_SIZE)
+        self.x = random.randrange(
+            2 * GRID_SIZE, WIDTH - 2 * GRID_SIZE, GRID_SIZE
+        )
+        self.y = random.randrange(
+            2 * GRID_SIZE, HEIGHT - 2 * GRID_SIZE, GRID_SIZE
+        )
 
         self._set_random_direction()
 
@@ -191,8 +196,12 @@ class Snake:
             center_prompt("Game Over", "Press to restart")
 
             # Choose a new random position and direction.
-            self.x = random.randrange(2 * GRID_SIZE, WIDTH - 2 * GRID_SIZE, GRID_SIZE)
-            self.y = random.randrange(2 * GRID_SIZE, HEIGHT - 2 * GRID_SIZE, GRID_SIZE)
+            self.x = random.randrange(
+                2 * GRID_SIZE, WIDTH - 2 * GRID_SIZE, GRID_SIZE
+            )
+            self.y = random.randrange(
+                2 * GRID_SIZE, HEIGHT - 2 * GRID_SIZE, GRID_SIZE
+            )
             self.head = pygame.Rect(self.x, self.y, GRID_SIZE, GRID_SIZE)
             self.tail = []
             self._set_random_direction()
@@ -211,7 +220,10 @@ class Snake:
             )
 
             if self.got_apple:
-                current_game_speed = min(current_game_speed + STEP_GAME_SPEED, LIMIT_GAME_SPEED)
+                current_game_speed = min(
+                    current_game_speed + STEP_GAME_SPEED,
+                    MAXIMAL_GAME_SPEED
+                )
                 self.got_apple = False
             else:
                 self.tail.pop()
@@ -259,7 +271,7 @@ score_rect = BIG_FONT.render("1", True, MESSAGE_COLOR).get_rect(
 def start_game():
     global game_on, current_game_speed
 
-    # Necessary for the game restart during a pause
+    # Necessary for the game restart during a pause.
     game_on = True
     current_game_speed = initial_game_speed
     arena.fill(ARENA_COLOR)
@@ -271,6 +283,7 @@ def start_game():
     center_prompt(WINDOW_TITLE, "Press to start")
 
     return snake, apple
+
 
 snake, apple = start_game()
 
