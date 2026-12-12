@@ -43,6 +43,7 @@ SNAKE_PALETTES = (
 )
 DEAD_HEAD_COLOR = "#4b0082"
 APPLE_COLOR = "#aa0000"
+APPLE_BLINK_COLOR = "#ff6040"
 ARENA_COLOR = "#202020"
 GRID_COLOR = "#3c3c3b"
 SCORE_COLOR = "#ffffff"
@@ -54,6 +55,8 @@ SELECTED_COLOR = "#00ff00"  # Marks the chosen difficulty in the menus.
 WINDOW_TITLE = "KobraPy"
 GAME_SPEED = 7  # Game-loop iterations per second.
 APPLE_LIFETIME_SECONDS = 10  # Time before an uneaten apple is replaced.
+APPLE_WARNING_SECONDS = 3
+APPLE_BLINK_INTERVAL = 0.4  # Seconds between color changes.
 MIN_GAME_SPEED = 1
 MAX_GAME_SPEED = 30
 SPEED_BOOST_FACTOR = 2.0
@@ -983,7 +986,14 @@ class Apple:
     def draw(self):
         """Draw the apple and its remaining lifetime."""
         if self.rect is not None:
-            pygame.draw.rect(arena, APPLE_COLOR, self.rect)
+            color = APPLE_COLOR
+            # Using the apple's own countdown also freezes blinking on pause.
+            warning_elapsed = APPLE_WARNING_SECONDS - self.remaining_seconds
+            if warning_elapsed >= 0:
+                phase = int(warning_elapsed / APPLE_BLINK_INTERVAL)
+                if phase % 2 == 0:
+                    color = APPLE_BLINK_COLOR
+            pygame.draw.rect(arena, color, self.rect)
             timer = APPLE_TIMER_FONT.render(
                 f"{math.ceil(self.remaining_seconds)}s", True, SCORE_COLOR
             )
