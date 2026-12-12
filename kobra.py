@@ -72,6 +72,18 @@ CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 LEADERBOARD_PATH = Path(__file__).resolve().parent / "leaderboard.json"
 LEADERBOARD_LIMIT = 10
 NOTICE_DURATION_MS = 2000  # Screenshot and configuration notices.
+CONTROLS = (
+    "Arrows/WASD/keypad: Move",
+    "Shift (hold): Boost",
+    "P: Pause menu",
+    "R: Restart",
+    "TAB: Main menu",
+    "G: Grid",
+    "C: Color",
+    "Space (paused): Roll skin",
+    "F12: Screenshot",
+    "Q or Escape: Quit",
+)
 
 
 # Set up Pygame.
@@ -100,10 +112,12 @@ try:
     BIG_FONT = pygame.font.Font(FONT_PATH, int(WIDTH / 8))
     SMALL_FONT = pygame.font.Font(FONT_PATH, int(WIDTH / 20))
     APPLE_TIMER_FONT = pygame.font.Font(FONT_PATH, GRID_SIZE // 3)
+    HINT_FONT = pygame.font.Font(FONT_PATH, WIDTH // 64)
 except (FileNotFoundError, pygame.error):
     BIG_FONT = pygame.font.Font(None, int(WIDTH / 8))
     SMALL_FONT = pygame.font.Font(None, int(WIDTH / 20))
     APPLE_TIMER_FONT = pygame.font.Font(None, GRID_SIZE // 3)
+    HINT_FONT = pygame.font.Font(None, WIDTH // 64)
 
 pygame.display.set_caption(WINDOW_TITLE)
 
@@ -268,12 +282,12 @@ def options_screen():
             show_config_warning("Could not update config.json", str(error))
 
 
-def leaderboard_screen(rows):
-    """Show the saved scores until the player returns to the title screen."""
+def list_screen(heading, rows):
+    """Show a list of rows until the player goes back."""
     while True:
         arena.fill(ARENA_COLOR)
 
-        title = SMALL_FONT.render("Leaderboard", True, SCORE_COLOR)
+        title = SMALL_FONT.render(heading, True, SCORE_COLOR)
         arena.blit(title, title.get_rect(center=(WIDTH // 2, HEIGHT // 10)))
 
         for index, text in enumerate(rows):
@@ -306,7 +320,7 @@ def title_screen():
         print(f"Could not load the leaderboard: {error}", file=sys.stderr)
         rows = ["Could not load scores."]
 
-    options = ["Start", "Options", "Leaderboard"]
+    options = ["Start", "Options", "Controls", "Leaderboard"]
     cursor = 0
     while True:
         cursor = run_menu(WINDOW_TITLE, options, cursor)
@@ -314,8 +328,10 @@ def title_screen():
             return
         elif cursor == 1:
             options_screen()
+        elif cursor == 2:
+            list_screen("Controls", CONTROLS)
         else:
-            leaderboard_screen(rows)
+            list_screen("Leaderboard", rows)
 
 
 def save_screenshot():
@@ -800,6 +816,9 @@ def draw_pause_menu():
         msg = SMALL_FONT.render(pause_message, True, msg_color)
         arena.blit(msg, msg.get_rect(center=(WIDTH / 2, HEIGHT * 0.70)))
 
+    option = SMALL_FONT.render("> Controls (Enter) <", True, SCORE_COLOR)
+    arena.blit(option, option.get_rect(center=(WIDTH / 2, HEIGHT * 0.76)))
+
     controls = SMALL_FONT.render(
         "P: Resume  |  TAB: Menu  |  Q: Quit", True, MESSAGE_COLOR
     )
@@ -822,6 +841,15 @@ def draw_direction(snake):
         bottomright=(WIDTH - WIDTH / 32, HEIGHT * 0.97)
     )
     arena.blit(direction_surface, direction_rect)
+
+
+def draw_menu_hint(snake, apples):
+    hint = HINT_FONT.render('Press "P" to toggle the menu', True, HIGH_SCORE_COLOR)
+    hint_rect = hint.get_rect(topleft=(WIDTH / 32, HEIGHT * 0.03))
+    objects = [snake.head, *snake.tail]
+    objects += [apple.rect for apple in apples if apple.rect is not None]
+    if hint_rect.collidelist(objects) == -1:
+        arena.blit(hint, hint_rect)
 
 
 def _palette_index(head, tail):
@@ -1082,7 +1110,9 @@ def draw_game(snake, apples):
     draw_coins(coins)
     draw_direction(snake)
 
-    if not game_on:
+    if game_on:
+        draw_menu_hint(snake, apples)
+    else:
         draw_pause_menu()
 
     under_screenshot_label = None
@@ -1132,6 +1162,9 @@ def main():
                 snake, apples = start_game()
             elif event.key == pygame.K_SPACE and not game_on:
                 roll_skin()
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and not game_on:
+                finish_roulette_if_spinning()
+                list_screen("Controls", CONTROLS)
             elif event.key == pygame.K_F12:
                 if save_screenshot():
                     screenshot_notice_until = (
