@@ -75,6 +75,10 @@ Turn on **Poisoned apples** to add one purple apple marked with a white
 a coin. It expires after ten seconds like a regular apple. Regular apples
 take priority when space runs out.
 
+A poisoned apple spawns at least three moves from the head and never
+in the next three cells straight ahead. This includes paths across
+wrapping edges. If no safe cell is free, the game waits for one.
+
 Leaderboard
 -----------
 

@@ -54,6 +54,7 @@ SELECTED_COLOR = "#00ff00"  # Marks the chosen difficulty in the menus.
 
 WINDOW_TITLE = "KobraPy"
 GAME_SPEED = 7  # Game-loop iterations per second.
+POISON_CLEARANCE = 3  # Grid steps from the head when spawning.
 APPLE_LIFETIME_SECONDS = 10  # Time before an uneaten apple is replaced.
 MIN_GAME_SPEED = 1
 MAX_GAME_SPEED = 30
@@ -944,7 +945,26 @@ class Snake:
         return True
 
 
-def choose_apple_position(snake, other_apples=()):
+def unsafe_poison_cells(snake):
+    """Exclude nearby cells and the next few cells straight ahead."""
+    x, y = snake.head.topleft
+    offsets = [
+        (dx, dy)
+        for dx in range(1 - POISON_CLEARANCE, POISON_CLEARANCE)
+        for dy in range(1 - POISON_CLEARANCE, POISON_CLEARANCE)
+        if abs(dx) + abs(dy) < POISON_CLEARANCE
+    ]
+    # The closer cells straight ahead are already in the distance check.
+    offsets.append((snake.xmov * POISON_CLEARANCE, snake.ymov * POISON_CLEARANCE))
+    for dx, dy in offsets:
+        px, py = x + dx * GRID_SIZE, y + dy * GRID_SIZE
+        if wrap_enabled:
+            px %= WIDTH
+            py %= HEIGHT
+        yield px, py
+
+
+def choose_apple_position(snake, other_apples=(), *, poisoned=False):
     """Return a random free cell for a new apple, or None if none is left.
 
     A free cell is a grid cell inside the arena that is not occupied by
@@ -960,6 +980,8 @@ def choose_apple_position(snake, other_apples=()):
         for apple in other_apples
         if apple.rect is not None
     )
+    if poisoned:
+        occupied_cells.update(unsafe_poison_cells(snake))
     available_cells = [
         (x, y)
         for x in range(0, WIDTH, GRID_SIZE)
@@ -978,7 +1000,7 @@ class Apple:
     def __init__(self, snake, other_apples=(), *, poisoned=False):
         self.poisoned = poisoned
         self.remaining_seconds = APPLE_LIFETIME_SECONDS
-        position = choose_apple_position(snake, other_apples)
+        position = choose_apple_position(snake, other_apples, poisoned=poisoned)
         if position is not None:
             x, y = position
             self.rect = pygame.Rect(x, y, GRID_SIZE, GRID_SIZE)
@@ -1012,7 +1034,7 @@ class Apple:
             arena.blit(timer, timer_rect)
 
 
-def refill_apples(snake, apples):
+def refill_apples(snake, apples, *, spawn_poison=True):
     """Prioritize regular apples, then add one hazard if space permits."""
     poison = next((a for a in apples if a.poisoned), None)
     regular_count = len(apples) if poison is None else len(apples) - 1
@@ -1024,7 +1046,7 @@ def refill_apples(snake, apples):
                 poison.remaining_seconds = APPLE_LIFETIME_SECONDS
             return
         apples.append(apple)
-    if poison_enabled and poison is None:
+    if spawn_poison and poison_enabled and poison is None:
         apple = Apple(snake, apples, poisoned=True)
         if apple.rect is not None:
             apples.append(apple)
@@ -1207,7 +1229,8 @@ def main():
                 if not apple.update(elapsed_seconds):
                     remaining_apples.append(apple)
             apples = remaining_apples
-            refill_apples(snake, apples)
+            # Wait for the move so the clearance matches the displayed head.
+            refill_apples(snake, apples, spawn_poison=False)
 
             if snake.update():
                 for apple in apples:
@@ -1218,7 +1241,6 @@ def main():
                             apples.remove(apple)
                             snake.get_apple()
                             coins += 1
-                            refill_apples(snake, apples)
                         break
 
             if not snake.alive:
@@ -1229,6 +1251,7 @@ def main():
                 previous_frame_time = pygame.time.get_ticks()
                 continue
 
+            refill_apples(snake, apples)
             if not apples and choose_apple_position(snake) is None:
                 games_played += 1
                 final_score = len(snake.tail) + int(snake.got_apple)
